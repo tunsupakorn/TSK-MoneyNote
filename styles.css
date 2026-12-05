@@ -334,6 +334,8 @@ form.row select { width: auto; }
 .book-bar::-webkit-scrollbar { display: none; }
 .book-chip { flex: none; border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 99px; padding: 6px 14px; font-weight: 500; cursor: pointer; }
 .book-chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.hero-carry { display: block; margin-top: 10px; font-size: .78rem; opacity: .75; position: relative; z-index: 1; }
 .hero-move { display: block; margin-top: 10px; font-size: .8rem; opacity: .85; position: relative; z-index: 1; }
+.hero-carry + .hero-move { margin-top: 4px; }
 .scan-book { margin-bottom: 4px; }
 .chip small { margin-left: 2px; }

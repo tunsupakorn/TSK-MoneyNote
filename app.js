@@ -51,9 +51,12 @@ const ownerNames = () => [...String(state.settings.ownerNames || '').split(/[,\n
 // entries of the month in the current book (a move between books shows in both), or in every book
 const inBook = t => isAll() || txBook(t) === ui.book || t.toBook === ui.book;
 const monthTx = () => state.tx.filter(t => t.date?.startsWith(ui.month) && inBook(t));
+const prevTx = () => state.tx.filter(t => t.date && t.date.slice(0, 7) < ui.month && inBook(t));
 // money moved between books, seen from the current book: +1 in / -1 out (0 in the all-books view)
 const moveDir = t => t.type !== 'transfer' || !t.toBook || t.toBook === txBook(t) || isAll() ? 0 : t.toBook === ui.book ? 1 : -1;
 const sum = (list, type) => list.filter(t => t.type === type).reduce((s, t) => s + Number(t.amount || 0), 0);
+const netMove = list => list.reduce((a, t) => a + moveDir(t) * Number(t.amount || 0), 0);
+const round2 = n => Math.round((n || 0) * 100) / 100;
 
 function toast(msg) {
   const el = $('#toast');
@@ -130,10 +133,12 @@ function viewOnboarding() {
 
 function viewHome() {
   const list = monthTx();
+  const prev = prevTx();
   const inc = sum(list, 'income'), exp = sum(list, 'expense');
   const moveIn = list.filter(t => moveDir(t) > 0).reduce((a, t) => a + Number(t.amount || 0), 0);
   const moveOut = list.filter(t => moveDir(t) < 0).reduce((a, t) => a + Number(t.amount || 0), 0);
-  const balance = inc - exp + moveIn - moveOut;
+  const carryOver = round2(sum(prev, 'income') - sum(prev, 'expense') + netMove(prev));
+  const balance = round2(carryOver + inc - exp + moveIn - moveOut);
   const budget = isAll() ? 0 : Number(workBook().budget || 0);
   const q = ui.search.trim().toLowerCase();
   const shown = list.filter(t => !q || [catById(t.cat, txBook(t)).name, t.merchant, t.note, String(t.amount)].join(' ').toLowerCase().includes(q))
@@ -164,6 +169,7 @@ function viewHome() {
         <div><small>รายรับ</small><b class="num">${baht(inc)}</b></div>
         <div><small>รายจ่าย</small><b class="num">${baht(exp)}</b></div>
       </div>
+      ${carryOver ? `<small class="hero-carry num">ยกมาจากเดือนก่อน ${carryOver > 0 ? '+' : '−'}${baht(Math.abs(carryOver))}</small>` : ''}
       ${moveIn || moveOut ? `<small class="hero-move">ย้ายระหว่างบัญชี${moveIn ? ` · เข้า +${baht(moveIn)}` : ''}${moveOut ? ` · ออก −${baht(moveOut)}` : ''}</small>` : ''}
       <img src="icons/icon-512.png" alt="" class="hero-logo">
     </section>
